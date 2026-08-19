@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard · QuizFreeOnline 2.2</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}
+.metric{padding:20px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.metric b{font-size:30px;display:block}.metric span{color:var(--muted);font-size:13px}
+.dashboard-table{width:100%;border-collapse:collapse;margin-top:12px}.dashboard-table th,.dashboard-table td{padding:12px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+.qbar{height:10px;border-radius:99px;background:#eef0f5;overflow:hidden}.qbar span{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2))}
+@media(max-width:800px){.grid4{grid-template-columns:repeat(2,1fr)}}@media(max-width:480px){.grid4{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="brand"><div class="logo">Q</div>QuizFreeOnline 2.2</div><div class="spacer"></div><a href="/" class="btn secondary">Inicio</a></header>
+<main class="wrap">
+<section class="card">
+<div class="eyebrow">Dashboard de resultados</div><h2 id="title">Cargando…</h2>
+<div class="grid4">
+<div class="metric"><b id="mParticipants">0</b><span>Participantes</span></div>
+<div class="metric"><b id="mQuestions">0</b><span>Preguntas</span></div>
+<div class="metric"><b id="mResponses">0</b><span>Respuestas</span></div>
+<div class="metric"><b id="mAccuracy">0%</b><span>Acierto promedio</span></div>
+</div>
+<div class="file"><button class="btn" id="xlsx">Descargar Excel</button><button class="btn secondary" id="csv">Descargar CSV</button></div>
+</section>
+<section class="card" style="margin-top:20px"><h2>Rendimiento por pregunta</h2><div id="questions"></div></section>
+<section class="card" style="margin-top:20px"><h2>Ranking de participantes</h2><div style="overflow:auto"><table class="dashboard-table"><thead><tr><th>#</th><th>Participante</th><th>Correctas</th><th>Respondidas</th><th>%</th></tr></thead><tbody id="ranking"></tbody></table></div></section>
+</main>
+<script>
+const id=new URLSearchParams(location.search).get("session"),$=s=>document.querySelector(s);
+$("#xlsx").onclick=()=>location.href="/api/sessions/"+id+"/results.xlsx";
+$("#csv").onclick=()=>location.href="/api/sessions/"+id+"/results.csv";
+async function load(){
+ const r=await fetch("/api/sessions/"+id+"/dashboard"),d=await r.json();
+ if(!r.ok){document.body.innerHTML="<p>No se pudo cargar dashboard.</p>";return}
+ $("#title").textContent=d.session.title;
+ $("#mParticipants").textContent=d.summary.participants;
+ $("#mQuestions").textContent=d.summary.questions;
+ $("#mResponses").textContent=d.summary.responses;
+ $("#mAccuracy").textContent=d.summary.accuracy+"%";
+ $("#questions").innerHTML=d.byQuestion.map(q=>`<div style="margin:16px 0"><div style="display:flex;justify-content:space-between;gap:12px"><b>${q.position+1}. ${q.text}</b><span>${q.accuracy}%</span></div><div class="qbar"><span style="width:${q.accuracy}%"></span></div><div class="small">${q.correct} correctas · ${q.incorrect} incorrectas · ${q.responses} respuestas</div></div>`).join("");
+ $("#ranking").innerHTML=d.byParticipant.map(p=>`<tr><td>${p.rank}</td><td>${p.participant}</td><td>${p.correct}</td><td>${p.answered}</td><td>${p.accuracy}%</td></tr>`).join("");
+}
+load();
+</script></body></html>
